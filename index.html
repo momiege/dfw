@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07171a">
+<title>麽乜遊廣西 · 壯鄉妖王錄</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23b3251a'/%3E%3Ccircle cx='32' cy='25' r='9' fill='%23f0c46a'/%3E%3Cpath d='M20 40c4 6 20 6 24 0' stroke='%23ffe9c0' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="3D 遊戲場景"></canvas>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <!-- 載入 -->
+  <div id="loading">
+    <div class="load-mark">麽</div>
+    <div class="load-bar"><i></i></div>
+    <p>正在喚醒八桂山水…</p>
+  </div>
+
+  <!-- 主 HUD -->
+  <header id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="level-chip"><span id="hudLevelNo">第 1 關</span><b id="hudCity">南寧·武鳴</b></div>
+      <div class="arena-line" id="hudArena">大明山雲海</div>
+    </div>
+    <div class="hud-center">
+      <div class="stat coin"><span class="ico">◈</span><b id="hudCoins">320</b><em>銅錢</em></div>
+      <div class="stat seal"><span class="ico">✦</span><b id="hudSeals">0/3</b><em>壯錦靈珠</em></div>
+      <div class="stat prop"><span class="ico">▤</span><b id="hudProps">0</b><em>地產</em></div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn" id="btnSound" title="音效">♪</button>
+      <button class="icon-btn" id="btnHelp" title="操作說明">?</button>
+      <button class="icon-btn" id="btnPause" title="暫停">Ⅱ</button>
+    </div>
+  </header>
+
+  <!-- 棋盤操作 -->
+  <div id="boardDock" class="hidden">
+    <div class="quest-strip">
+      <span class="qs-label">本關目標</span>
+      <span class="qs-text">集齊 <b>3</b> 顆壯錦靈珠，抵達妖巢擊敗妖王</span>
+    </div>
+    <button id="diceBtn" class="dice-btn">
+      <span class="dice-face" id="dieFace">?</span>
+      <span class="dice-copy"><b>擲骰前進</b><em>空白鍵 / 點擊</em></span>
+    </button>
+    <div class="board-hint">拖動畫面旋轉視角 · 滾輪縮放</div>
+  </div>
+
+  <!-- 戰鬥 HUD -->
+  <div id="battleHUD" class="hidden">
+    <button id="btnBattlePause" class="icon-btn battle-pause" title="暫停">Ⅱ</button>
+    <div class="boss-hud">
+      <div class="boss-name-row"><span id="bossTag">妖王</span><b id="bossName">漆黑狒</b><em id="bossPhase"></em></div>
+      <div class="boss-bar"><i id="bossHpFill"></i><span id="bossHpText"></span></div>
+    </div>
+    <div class="player-hud">
+      <div class="hearts" id="hearts"></div>
+      <div class="super-wrap">
+        <span>龍珠爆發</span>
+        <div class="super-bar"><i id="superFill"></i></div>
+        <kbd>E</kbd>
+      </div>
+    </div>
+    <div class="battle-touch">
+      <div id="joystick"><div id="joystickKnob"></div></div>
+      <div class="battle-buttons">
+        <button id="btnSuper" class="round-btn super">爆</button>
+        <button id="btnDash" class="round-btn dash">閃</button>
+        <button id="btnFire" class="round-btn fire">珠</button>
+      </div>
+    </div>
+    <div class="battle-hint" id="battleHint">WASD / 方向鍵移動 · 長按空白鍵發射龍珠 · Shift 衝刺 · E 爆發</div>
+  </div>
+
+  <div class="screen-wrap" id="screens">
+
+    <button id="btnMenuSound" class="icon-btn menu-sound" title="音效">♪</button>
+
+    <!-- 主選單 -->
+    <section class="screen active" id="menuScreen">
+      <div class="menu-inner">
+        <div class="brand-row">
+          <div class="brand-seal">壯</div>
+          <div class="brand-copy">
+            <p class="eyebrow">壯鄉非遺 · 3D 大富翁</p>
+            <h1>麽乜遊廣西</h1>
+            <p class="subtitle">壯鄉妖王錄</p>
+          </div>
+        </div>
+        <p class="menu-desc">十五座城池，十四頭方言妖王。<br>擲骰、置業、懷抱龍珠，把八桂的鼓聲一城一城敲回來。</p>
+        <div class="menu-actions">
+          <button id="btnStart" class="btn primary">開始旅程</button>
+          <button id="btnContinue" class="btn secondary hidden">繼續旅程</button>
+          <button id="btnSkin" class="btn ghost">麽乜換裝</button>
+          <button id="btnHelpMenu" class="btn ghost">操作說明</button>
+        </div>
+        <div class="menu-footer">
+          <span>鍵盤 / 手機觸控</span><i></i><span>15 關完整通關</span><i></i><span>橫豎屏皆可</span>
+        </div>
+      </div>
+      <div class="menu-corner tl"></div><div class="menu-corner tr"></div>
+      <div class="menu-corner bl"></div><div class="menu-corner br"></div>
+    </section>
+
+    <!-- 行程地圖 -->
+    <section class="screen" id="journeyScreen">
+      <div class="journey-head">
+        <div>
+          <p class="eyebrow">八桂行程</p>
+          <h2>沿著手繪的廣西版圖</h2>
+        </div>
+        <div class="journey-progress"><b id="journeyCount">0</b><span>/ 15 關</span></div>
+      </div>
+      <div class="journey-body">
+        <div class="map-wrap"><svg id="journeyMap" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <aside class="journey-panel">
+          <p class="jp-kicker">目前行程</p>
+          <div class="jp-level" id="jpLevel">第 1 關</div>
+          <h3 id="jpCity">南寧·武鳴</h3>
+          <div class="jp-boss"><span>妖王</span><strong id="jpBoss">漆黑狒</strong></div>
+          <p class="jp-story" id="jpStory"></p>
+          <div class="jp-meta"><div><span>銅錢</span><b id="jpCoins">320</b></div><div><span>已通關</span><b id="jpCleared">0</b></div></div>
+          <button id="btnEnterLevel" class="btn primary">出發</button>
+          <button id="btnJourneyMenu" class="btn text">回到主頁</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 關卡導入 -->
+    <section class="screen" id="introScreen">
+      <div class="intro-card">
+        <div class="intro-top"><span id="introNo">第一關</span><span id="introArena">大明山雲海</span></div>
+        <h2 id="introTitle">南寧·武鳴</h2>
+        <div class="monster-medallion"><div class="mm-ring"></div><span id="introBoss">漆黑狒</span></div>
+        <p class="intro-epithet" id="introEpithet">偷鼓的夜啼山魈</p>
+        <p class="intro-story" id="introStory"></p>
+        <div class="intro-tip"><b>戰鬥提示</b><p id="introTip"></p></div>
+        <div class="intro-actions">
+          <button id="btnIntroGo" class="btn primary">進入棋局</button>
+          <button id="btnIntroBack" class="btn text">返回行程</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 勝利 -->
+    <section class="screen" id="victoryScreen">
+      <div class="result-card win">
+        <div class="result-glyph">勝</div>
+        <p class="eyebrow">妖王已降服</p>
+        <h2 id="victoryBoss">漆黑狒</h2>
+        <p class="result-line" id="victoryLine"></p>
+        <div class="reward-grid">
+          <div><span>過關賞金</span><b id="victoryCoins">+0</b></div>
+          <div><span>剩餘生命</span><b id="victoryHp">0</b></div>
+          <div><span>地產</span><b id="victoryProps">0</b></div>
+        </div>
+        <div class="result-actions">
+          <button id="btnNextLevel" class="btn primary">繼續下一關</button>
+          <button id="btnVictoryMap" class="btn text">查看行程</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 失敗 -->
+    <section class="screen" id="defeatScreen">
+      <div class="result-card lose">
+        <div class="result-glyph">敗</div>
+        <p class="eyebrow">龍珠黯淡</p>
+        <h2 id="defeatBoss">漆黑狒</h2>
+        <p class="result-line">妖王太強了。整理行裝，守住靈珠，再戰一次。</p>
+        <div class="result-actions">
+          <button id="btnRetryBattle" class="btn primary">再戰妖王</button>
+          <button id="btnBackToBoard" class="btn text">回到棋盤休整</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 通關 -->
+    <section class="screen" id="endingScreen">
+      <div class="ending-inner">
+        <p class="eyebrow">八桂水路，重新暢通</p>
+        <h1>通關</h1>
+        <div class="ending-seal">乜</div>
+        <p class="ending-copy">十五座城池的鼓聲次第響起。麽乜懷裡的龍珠靜靜發亮，平陸運河的零公里處，第一艘船鳴笛啟航。</p>
+        <div class="ending-stats">
+          <div><span>通關</span><b>15 / 15</b></div>
+          <div><span>剩餘銅錢</span><b id="endCoins">0</b></div>
+          <div><span>降服妖王</span><b id="endBosses">15</b></div>
+        </div>
+        <p class="ending-credit">壯錦紋樣 · 銅鼓 · 手繪廣西 · 麽乜</p>
+        <button id="btnRestart" class="btn primary">再走一遍八桂</button>
+        <button id="btnEndingMenu" class="btn text">回到主頁</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 通用彈窗 -->
+  <div class="modal-layer hidden" id="modalLayer">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <div id="toastArea"></div>
+  <div id="flash"></div>
+  <div id="curtain"></div>
+  <div id="floatLayer"></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="models.js"></script>
+<script src="board.js"></script>
+<script src="battle.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
